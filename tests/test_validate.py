@@ -1,4 +1,5 @@
 import subprocess
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -39,3 +40,10 @@ def test_cli_reports_each_problem_and_fails():
 def test_cli_passes_valid_files():
     result = run_cli(*VALID)
     assert result.returncode == 0, result.stdout
+
+
+def test_installed_package_carries_its_schema(tmp_path: Path):
+    subprocess.run(["uv", "build", "--wheel", "--out-dir", str(tmp_path)], check=True, capture_output=True)
+    [wheel] = tmp_path.glob("*.whl")
+    with zipfile.ZipFile(wheel) as archive:
+        assert "agent_playbooks/playbook.schema.json" in archive.namelist()

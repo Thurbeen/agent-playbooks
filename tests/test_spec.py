@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from agent_playbooks.validate import SCHEMA_PATH, validate_file
+from agent_playbooks.validate import validate_file
 
 ROOT = Path(__file__).parent.parent
 SPEC = ROOT / "SPEC.md"
@@ -54,7 +54,7 @@ def test_every_full_playbook_in_the_spec_validates(tmp_path: Path):
 
 
 def test_every_schema_property_is_documented_in_the_spec():
-    names = schema_property_names(json.loads(SCHEMA_PATH.read_text()))
+    names = schema_property_names(json.loads((ROOT / "schema" / "playbook.schema.json").read_text()))
     undocumented = {name for name in names if f"`{name}`" not in spec_text()}
     assert undocumented == set()
 
