@@ -13,11 +13,12 @@ class MappedPlaybook:
     text: str
     new_skills: list[str] = field(default_factory=list)
     lost_shared_context: list[str] = field(default_factory=list)
+    outputs_to_split: list[str] = field(default_factory=list)
 
 
 def map_playbook(text: str) -> list[MappedPlaybook]:
     source = yaml.safe_load(FRONTMATTER.match(text)["frontmatter"])
-    stages, new_skills, lost_shared_context, gate_moves = [], [], [], {}
+    stages, new_skills, lost_shared_context, outputs_to_split, gate_moves = [], [], [], [], {}
     for stage in source["stages"]:
         mapped = {"id": stage["id"], **run_of(stage, source["name"], new_skills)}
         mapped.update({key: stage[key] for key in ("when", "outputs") if key in stage})
@@ -26,9 +27,10 @@ def map_playbook(text: str) -> list[MappedPlaybook]:
         stages.append(mapped)
         if "then" in stage:
             follower = {"id": stage["then"], "skill": stage["then"]}
-            follower.update({key: mapped.pop(key) for key in ("outputs",) if key in mapped})
             follower.update({key: stage[key] for key in ("when",) if key in stage})
             stages.append(follower)
+            if "outputs" in stage:
+                outputs_to_split.append(stage["id"])
             lost_shared_context.append(stage["then"])
             gate_moves[stage["id"]] = stage["then"]
     playbook = {
@@ -49,6 +51,7 @@ def map_playbook(text: str) -> list[MappedPlaybook]:
             text=f"---\n{yaml.safe_dump(frontmatter, sort_keys=False)}---\n",
             new_skills=new_skills,
             lost_shared_context=lost_shared_context,
+            outputs_to_split=outputs_to_split,
         )
         for frontmatter in [playbook, *variants]
     ]

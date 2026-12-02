@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import yaml
+
 from agent_playbooks.validate import validate_file
 from thurstack_mapping import map_playbook
 
@@ -75,3 +77,20 @@ def test_migration_notes_list_the_stages_that_lose_shared_context():
         for stage in mapped.lost_shared_context
     }
     assert sorted(lost) == STAGES_THAT_LOSE_SHARED_CONTEXT
+
+
+def test_migration_notes_list_the_outputs_to_split_with_the_stage_then_became():
+    split = {
+        f"{mapped.name}/{stage}"
+        for mapped in mapped_playbooks()
+        if mapped.name in {path.stem for path in THURSTACK_PLAYBOOKS}
+        for stage in mapped.outputs_to_split
+    }
+    assert sorted(split) == ["bugfix/fix", "feature/build", "incident/fix"]
+
+
+def test_then_keeps_outputs_on_the_original_stage():
+    [feature, *_] = map_playbook((Path(__file__).parent / "thurstack" / "playbooks" / "feature.md").read_text())
+    stages = {stage["id"]: stage for stage in yaml.safe_load(feature.text.split("---\n")[1])["stages"]}
+    assert stages["build"]["outputs"] == {"changeUrl": "string!", "evidence": "array!"}
+    assert "outputs" not in stages["publish"]
