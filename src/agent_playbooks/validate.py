@@ -10,8 +10,7 @@ import yaml
 from jsonschema import Draft202012Validator
 
 SCHEMA = files("agent_playbooks") / "playbook.schema.json"
-FRONTMATTER = re.compile(r"\A---\n(?P<frontmatter>.*?)^---[ \t]*$\n?(?P<body>.*)", re.DOTALL | re.MULTILINE)
-SECTION_HEADING = re.compile(r"^## (?P<title>.+?)\s*$", re.MULTILINE)
+FRONTMATTER = re.compile(r"\A---\n(?P<frontmatter>.*?)^---[ \t]*$", re.DOTALL | re.MULTILINE)
 END_OF_PLAYBOOK = "end"
 
 
@@ -44,12 +43,10 @@ def validate_text(text: str, file_name: str) -> list[Problem]:
     ]
     if schema_problems:
         return schema_problems
-    body_sections = set(SECTION_HEADING.findall(match["body"]))
     return [
         *name_problems(playbook, file_name),
         *duplicate_id_problems(playbook),
         *gate_problems(playbook),
-        *body_problems(playbook, body_sections),
     ]
 
 
@@ -102,11 +99,3 @@ def on_reject_problems(gate: dict, stage_ids: set[str]) -> list[Problem]:
                 Problem("on-reject", f"gate {gate['id']!r}: {option!r} goes to unknown stage {target!r}")
             )
     return problems
-
-
-def body_problems(playbook: dict, body_sections: set[str]) -> list[Problem]:
-    return [
-        Problem("missing-body", f"stage {stage['id']!r} has neither skill nor playbook and no '## {stage['id']}' section")
-        for stage in playbook["stages"]
-        if "skill" not in stage and "playbook" not in stage and stage["id"] not in body_sections
-    ]

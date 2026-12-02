@@ -4,10 +4,13 @@ description: A gate guards a custom class next to a standard one, and an externa
 stages:
   - id: build
     skill: build
-    then: publish
-    context: same
+    outputs: {plan: string!}
+  - id: publish
+    skill: publish
+    when: the build produced a change
     outputs: {changeUrl: string!}
-  - id: check
+  - id: release
+    playbook: release
 gates:
   - id: budget
     after: build
@@ -17,15 +20,9 @@ gates:
     options: [approve, trim, drop]
     on_reject: {trim: build, drop: end}
   - id: merge
-    after: check
+    after: publish
     by: external
-fanout: {units: separate}
 done_when: [the change is merged]
 ---
-## build
 
-Build the change.
-
-## check
-
-Run the checks.
+Builds a change, publishes it, and stops for a person when it adds a paid resource.
