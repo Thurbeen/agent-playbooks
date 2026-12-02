@@ -47,3 +47,10 @@ def test_installed_package_carries_its_schema(tmp_path: Path):
     [wheel] = tmp_path.glob("*.whl")
     with zipfile.ZipFile(wheel) as archive:
         assert "agent_playbooks/playbook.schema.json" in archive.namelist()
+
+
+def test_cli_reports_an_unreadable_file_and_fails(tmp_path: Path):
+    missing = tmp_path / "missing.md"
+    result = run_cli(missing)
+    assert result.returncode == 1
+    assert f"{missing}: unreadable:" in result.stdout

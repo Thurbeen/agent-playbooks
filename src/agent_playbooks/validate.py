@@ -26,7 +26,11 @@ def schema_validator() -> Draft202012Validator:
 
 
 def validate_file(path: Path) -> list[Problem]:
-    return validate_text(path.read_text(), file_name=path.stem)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        return [Problem("unreadable", f"the file cannot be read as UTF-8 text: {error}")]
+    return validate_text(text, file_name=path.stem)
 
 
 def validate_text(text: str, file_name: str) -> list[Problem]:
