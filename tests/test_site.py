@@ -60,13 +60,25 @@ def test_strict_build_serves_the_spec_and_the_schema(tmp_path: Path):
     assert "Playbooks and skills" in (tmp_path / "SPEC" / "index.html").read_text()
 
 
-def test_strict_build_fails_on_a_broken_anchor(tmp_path: Path):
+def build_single_page(tmp_path: Path, page: str) -> subprocess.CompletedProcess[str]:
     pages = tmp_path / "pages"
     pages.mkdir()
-    (pages / "index.md").write_text("# Home\n\nSee [the rules](#no-such-section).\n")
+    (pages / "index.md").write_text(page)
     config = yaml.safe_load((ROOT / "mkdocs.yml").read_text())
     config["docs_dir"] = str(pages)
+    del config["nav"]
     (tmp_path / "mkdocs.yml").write_text(yaml.safe_dump(config))
-    result = build_site(tmp_path / "mkdocs.yml", tmp_path / "out")
+    return build_site(tmp_path / "mkdocs.yml", tmp_path / "out")
+
+
+def test_strict_build_passes_a_page_whose_anchors_resolve(tmp_path: Path):
+    result = build_single_page(tmp_path, "# Home\n\n## Rules\n\nSee [the rules](#rules).\n")
+    assert result.returncode == 0, result.stderr
+
+
+def test_strict_build_fails_on_a_broken_anchor(tmp_path: Path):
+    result = build_single_page(tmp_path, "# Home\n\n## Rules\n\nSee [the rules](#no-such-section).\n")
     assert result.returncode != 0
-    assert "no-such-section" in result.stderr
+    assert any(
+        line.startswith("WARNING") and "#no-such-section" in line for line in result.stderr.splitlines()
+    ), result.stderr
