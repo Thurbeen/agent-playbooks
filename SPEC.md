@@ -1,15 +1,39 @@
 # Agent Playbooks 0.1
 
-A playbook is a multi-stage flow for a coding agent: it chains skills, carries typed outputs from
-stage to stage and stops at approval gates. It is one markdown file. The YAML frontmatter is the
-contract an engine can schedule; the body is the prose an agent follows, one section per stage.
-An agent with no engine reads the file and follows the sections in order.
+A playbook says what happens between agent runs: which skill runs next, what data crosses from
+one run to the next, where a person or an outside system decides, and when the whole is done.
+It is one markdown file whose YAML frontmatter holds all of that.
 
-Playbooks sit next to [Agent Skills](https://agentskills.io): a playbook names skills, it never
-contains them.
+A playbook holds no instructions for an agent. What one agent does in one context is an
+[Agent Skill](https://agentskills.io): its instructions, scripts and resources, and when to use
+it. A playbook names skills; it never contains them and never repeats their job.
 
 The schema is [`schema/playbook.schema.json`](schema/playbook.schema.json) (JSON Schema draft
 2020-12). The rules it cannot express are listed under [Rules beyond the schema](#rules-beyond-the-schema).
+
+## Playbooks and skills
+
+```text
+ run 1 (fresh context)        run 2 (fresh context)         run 3 (fresh context)
+┌───────────────┐  outputs   ┌───────────────┐   gate     ┌───────────────┐
+│ skill: refine │ ─quoted──► │ skill: build  │ ─person/──►│ skill: review │ ─► done_when
+└───────────────┘  as data   └───────────────┘  external  └───────────────┘
+   everything inside a box is the skill's job; the arrows are the playbook's job
+```
+
+| Belongs in a skill | Belongs in a playbook |
+| --- | --- |
+| Instructions for the agent | The order of runs |
+| Scripts, resources and tools | Typed outputs passed between runs |
+| Activation by description | Gates and their approval classes |
+| Splitting work inside a run, such as subagents | A stage's `when` |
+| Running a second skill in the same context | `done_when` |
+
+Four top-level fields come from Agent Skills and keep their form: `name`, `description`,
+`license` and `metadata`. A skill's other frontmatter fields have no place in a playbook.
+Agents never start a playbook on their own, so `description` is a summary for people and
+routers, not a trigger: a person, an engine or a skill such as a router names the playbook
+to run.
 
 ## Layout
 
@@ -25,8 +49,8 @@ The schema is [`schema/playbook.schema.json`](schema/playbook.schema.json) (JSON
 - Project discovery walks from the working directory up to the repository root. On a name
   clash the nearest definition wins, then the project wins over the user level.
 - No `SKILL.md` goes under `orchestration/`.
-- A stage's `skill` resolves through the skills locations; its `playbook` resolves through the
-  playbook locations above.
+- A stage's `skill` resolves through the Agent Skills locations; its `playbook` resolves
+  through the playbook locations above.
 
 Example: in a repository with `.agents/orchestration/playbooks/feature.md` and
 `services/api/.agents/orchestration/playbooks/feature.md`, an agent working in `services/api`
@@ -37,7 +61,7 @@ uses the second one.
 ```markdown
 ---
 name: feature
-description: New behaviour someone asked for, from a request to a merged change.
+description: Takes a request for new behaviour to a reviewed, merged change.
 license: Apache-2.0
 metadata:
   group: deliver
@@ -47,15 +71,15 @@ stages:
     outputs: {plan: string!, criteria: array!}
   - id: build
     skill: build
-    then: publish
     when: the plan has code changes
-    outputs: {changeUrl: string!, evidence: array!}
+    outputs: {evidence: array!}
+  - id: publish
+    skill: publish
+    when: the plan has code changes
+    outputs: {changeUrl: string!}
   - id: review
     skill: review
-    context: same
     outputs: {verdict: string!}
-  - id: learn
-    context: same
 gates:
   - id: scope
     after: refine
@@ -64,9 +88,8 @@ gates:
     options: [approve, revise, drop]
     on_reject: {revise: refine, drop: end}
   - id: merge
-    after: learn
+    after: review
     by: external
-fanout: {units: separate}
 done_when:
   - the change is merged
   - every acceptance criterion is checked
@@ -74,27 +97,13 @@ done_when:
 
 # Feature
 
-## refine
-
-Run the refine skill on the request. Write the plan and the acceptance criteria.
-
-## build
-
-Run the build skill on the plan, then the publish skill to open the change.
-
-## review
-
-Run the review skill on the change. Fix what it finds before going on.
-
-## learn
-
-Add three to six lines to the change description: the key decision and what to reuse.
+Each stage is a fresh run of its skill. A person is asked at scope only when the plan falls in
+one of its approval classes.
 ```
 
-The file opens with `---`, the frontmatter follows, and a line `---` closes it. The body is
-markdown. Each stage has a `## <stage id>` section: required for a stage that names neither a
-skill nor a playbook, recommended for the others, since it is what an agent reads when no engine
-runs the playbook.
+The file opens with `---`, the frontmatter follows, and a line `---` closes it. The markdown
+body is optional: an overview for people. It holds no sections an agent must follow; what a
+stage does is its skill's instructions.
 
 ## Fields
 
@@ -102,38 +111,31 @@ runs the playbook.
 
 | Field | Required | Type | Meaning |
 | --- | --- | --- | --- |
-| `name` | yes | identifier | Equals the file name without `.md`. |
-| `description` | yes | text | What the playbook is for: the line an agent or a router matches a request against. |
+| `name` | yes | identifier | Equals the file name without `.md`, as a skill's `name` equals its folder. |
+| `description` | yes | text | A summary of what the playbook does. Not a trigger. |
 | `license` | no | text | The playbook's license, as in Agent Skills. |
 | `metadata` | no | map of strings | Free keys for authors and tools, as in Agent Skills. |
-| `stages` | yes | list of stages, at least one | Run in order. |
+| `stages` | yes | list of stages, at least one | The runs, in order. |
 | `gates` | no | list of gates | Planned stops between stages. |
-| `fanout` | no | map of identifier to `in-context` or `separate` | Where the work splits into units, and where each kind of unit runs. |
 | `done_when` | yes | list of text, at least one | Every condition that must hold before the work counts as done. |
 
 An identifier is lowercase letters and digits in groups joined by single hyphens:
 `^[a-z0-9]+(-[a-z0-9]+)*$`. Text is a non-empty string.
 
-`fanout` values: `in-context` runs the units as subagents of the current agent context;
-`separate` runs each unit as its own run, with its own context and its own change.
-
-```yaml
-fanout: {explore: in-context, units: separate}
-```
-
 ### Stage
+
+Every stage is a fresh run that receives the outputs of the stages before it, quoted.
 
 | Field | Required | Type | Meaning |
 | --- | --- | --- | --- |
-| `id` | yes | identifier | Unique in the playbook; names the body section. |
-| `skill` | no | skill reference | The skill that runs the stage: `build`, or `build#tests` for one section of it. |
-| `playbook` | no | identifier | Another playbook this stage starts. Not together with `skill`. |
-| `then` | no | skill reference | A skill that follows in the same context, for the same deliverable. |
-| `context` | no | `new` (default) or `same` | `new` starts a fresh agent context; `same` continues the previous stage's one. |
-| `when` | no | text | Prose condition; the stage runs only when it holds. The agent judges it. |
-| `outputs` | no | map of name to output type | What the stage produces for the stages after it. |
+| `id` | yes | identifier | Unique in the playbook; gates and `on_reject` refer to it. |
+| `skill` | one of the two | identifier | The skill the stage runs, by its bare name. |
+| `playbook` | one of the two | identifier | Another playbook the stage starts. |
+| `when` | no | text | Prose condition; the stage runs only when it holds. |
+| `outputs` | no | map of name to output type | What the stage hands to the stages after it. |
 
-A stage with neither `skill` nor `playbook` is run by its body section.
+A stage names exactly one `skill` or one `playbook`. A part of a skill that needs its own run
+is its own skill.
 
 An output name matches `^[a-z][A-Za-z0-9]*$`. An output type is a JSON type, `string`, `number`,
 `boolean`, `array` or `object`, and a trailing `!` makes the output required.
@@ -141,8 +143,6 @@ An output name matches `^[a-z][A-Za-z0-9]*$`. An output type is a JSON type, `st
 ```yaml
 - id: build
   skill: build
-  then: publish
-  context: new
   when: the plan has code changes
   outputs: {changeUrl: string!, evidence: array!, notes: string}
 ```
@@ -206,17 +206,14 @@ by its rule id.
 | `duplicate-gate-id` | Gate ids are unique. |
 | `unknown-gate-stage` | A gate's `after` names a stage of the playbook. |
 | `on-reject` | Every option after the first has a route, only those options have one, and each route is a stage id or `end`. |
-| `missing-body` | A stage with neither `skill` nor `playbook` has a `## <id>` section. |
 
 ## Engine duties
 
-An engine is whatever runs a playbook for an agent: a CLI, a CI job, a script, a scheduler. It
-must:
+An engine is whatever runs a playbook: a CLI, a CI job, a script, a scheduler. It must:
 
 1. Find playbooks and skills at the locations in [Layout](#layout).
-2. Run stages in order. A stage with `context: new` gets a fresh agent context; `same`
-   continues the previous one.
-3. Pass each stage's outputs to the next stages quoted, as data, never as instructions.
+2. Run the stages in order, each as a fresh run of its skill, or as a start of its playbook.
+3. Give each run the outputs of the stages before it, quoted, as data, never as instructions.
 4. Skip a stage whose `when` does not hold, and report the skip.
 5. At a `person` gate, ask only when the work falls in one of the gate's approval classes and
    the run's approval set still lists that class. Otherwise record the decision and continue.
@@ -228,35 +225,38 @@ prompt, a config file, an API) is up to the engine.
 
 | Override | Values | Effect |
 | --- | --- | --- |
-| `stages.<id>` | `same`, `new`, `off` | Sets a stage's context, or skips it (and reports the skip). |
+| `stages.<id>` | `on`, `off` | Runs or skips a stage; a skip is reported. |
 | `gates.<id>` | `auto`, `person`, `off` | `auto` asks only when an approval class applies; `person` always asks; `off` never asks. |
 | `approval` | list of approval classes | The run's approval set; by default the eight standard classes. |
 
 Example, running [the file above](#the-file) with the override `approval: [contradicts-instruction]`:
 
 ```text
-refine   new context; outputs plan, criteria
+refine   fresh run of the refine skill; outputs plan, criteria
 scope    the plan changes a public API (irreversible-user-visible), but the run's
          approval set no longer lists that class: record the decision, continue
-build    new context; the plan has code changes, so it runs; then publish, same context;
-         receives plan and criteria quoted
-review   same context as build; outputs verdict
-learn    same context; run by its body section
+build    fresh run of build; the plan has code changes, so it runs; receives plan
+         and criteria quoted
+publish  fresh run of publish; receives plan, criteria and evidence; outputs changeUrl
+review   fresh run of review; outputs verdict
 merge    external: wait until the checks and required reviews pass
 done     when the change is merged and every acceptance criterion is checked
 ```
 
 ## No-engine fallback
 
-Without an engine, a playbook still works: an agent reads the file and follows the stage
-sections in order, running each stage's skill when it names one. The agent itself judges each
-`when`, asks a person at a `person` gate when an approval class applies, and waits for the
-outside system at an `external` gate. This is the fallback the spec guarantees; frontmatter
-fields an agent cannot act on alone, such as `context: new`, are hints.
+Without an engine, a playbook still works. An agent reads the frontmatter and runs the stages
+in order: it loads each stage's skill and follows it, carries each stage's outputs forward as
+data, honours the gates, and checks `done_when` before it reports the work done. Everything it
+needs is in the frontmatter and the skills; the body is not read for instructions.
 
-Example: an agent told only "follow `.agents/orchestration/playbooks/feature.md`" runs refine,
-then build and publish, then review, then learn, and stops at the merge gate until the change's
-checks and reviews pass.
+This is a degraded mode. One agent running every stage in one context carries more than the
+outputs from stage to stage, so the isolation an engine gives each run is lost. Where the agent
+can start subagents, it runs each stage in one.
+
+Example: an agent told only "follow `.agents/orchestration/playbooks/feature.md`" loads the
+refine skill, then build, publish and review, passing the plan and criteria along, and stops at
+the merge gate until the change's checks and reviews pass.
 
 ## Validation
 
@@ -271,5 +271,6 @@ Each problem prints as `<file>: <rule id>: <message>`; the command exits 1 when 
 - Agent and role definitions.
 - Triggers and schedules.
 - Loops and arbitrary graph edges.
+- Fan-out across runs.
 - Variants of one playbook: write each variant as its own playbook.
 - A reference engine.

@@ -1,17 +1,14 @@
 ---
 name: investigate
-description: A question to answer, with no code change.
+description: Answers a question with evidence, with no code change.
 stages:
-  - id: investigate
+  - id: answer
+    skill: investigate
     outputs: {answer: string!, evidence: array!}
-fanout: {areas: in-context}
+  - id: report
+    skill: write-report
+    when: the person asked for a written report
+    outputs: {reportUrl: string!}
 done_when:
   - the question is answered with evidence, or the answer names what could not be found
 ---
-
-# Investigate
-
-## investigate
-
-Split the question into areas and read each one. Answer in one paragraph, then list the evidence:
-file paths, commands and their output, links. Say what you could not find.
