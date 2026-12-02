@@ -62,7 +62,9 @@ same `prek run --all-files`. The tests also prove that:
   mapped to this format (twelve playbooks: `feature`'s two variants become their own). The test
   also lists, as migration notes, the 14 skills thurstack would have to add (a stage run from
   its body, or `build#learn`, becomes a skill) and the 16 stages that lose the context they
-  shared with the stage before (`mode: inline`, and the stage a `then:` becomes).
+  shared with the stage before (`mode: inline`, and the stage a `then:` becomes). Three stages
+  with a `then:` keep all their outputs and need them split with the new stage, and every mapped
+  `description` is still thurstack's trigger line and needs rewriting as a summary.
 
 ## No-engine hand check
 

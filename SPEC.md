@@ -140,6 +140,11 @@ is its own skill.
 An output name matches `^[a-z][A-Za-z0-9]*$`. An output type is a JSON type, `string`, `number`,
 `boolean`, `array` or `object`, and a trailing `!` makes the output required.
 
+A required output binds only when its stage runs. A stage skipped by its `when`, or turned off
+by an override, hands nothing forward, so later stages must not depend on its outputs alone. A
+`playbook` stage gives the playbook it starts the outputs it received, quoted; its own `outputs`
+name what that playbook hands back when it is done.
+
 ```yaml
 - id: build
   skill: build
@@ -199,6 +204,7 @@ by its rule id.
 
 | Rule id | Rule |
 | --- | --- |
+| `unreadable` | The file can be read as UTF-8 text. |
 | `frontmatter` | The file opens with YAML frontmatter between `---` lines. |
 | `schema` | The frontmatter matches the schema. |
 | `name-mismatch` | `name` equals the file name without `.md`. |
