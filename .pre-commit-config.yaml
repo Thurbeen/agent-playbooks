@@ -1,0 +1,23 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-json
+      - id: check-toml
+      - id: check-yaml
+      - id: end-of-file-fixer
+        exclude: ^tests/thurstack/
+      - id: trailing-whitespace
+        exclude: ^tests/thurstack/
+  - repo: https://github.com/rvben/rumdl-pre-commit
+    rev: v0.3.10
+    hooks:
+      - id: rumdl
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest
+        entry: uv run --locked pytest
+        language: system
+        pass_filenames: false
+        always_run: true

@@ -1,0 +1,27 @@
+[project]
+name = "agent-playbooks"
+version = "0.1.0"
+description = "Validator for Agent Playbooks: engine-neutral multi-stage playbooks for coding agents."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.15"
+dependencies = [
+    "jsonschema>=4.26.0",
+    "pyyaml>=6.0.4",
+]
+
+[project.scripts]
+agent-playbooks = "agent_playbooks.cli:main"
+
+[dependency-groups]
+dev = [
+    "prek>=0.6.0",
+    "pytest>=9.2.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
