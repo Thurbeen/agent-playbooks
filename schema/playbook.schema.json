@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Thurbeen/agent-playbooks/schema/playbook.schema.json",
+  "$id": "https://thurbeen.github.io/agent-playbooks/schema/playbook.schema.json",
   "title": "Agent Playbooks frontmatter",
   "description": "The machine contract of a playbook, version 0.1: the order of runs, the typed outputs between them, the gates and when the whole is done. Instructions for an agent belong in skills. SPEC.md defines every field and the rules this schema cannot express.",
   "type": "object",

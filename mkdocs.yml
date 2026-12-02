@@ -1,0 +1,16 @@
+site_name: Agent Playbooks
+site_description: An engine-neutral format for what happens between agent runs.
+site_url: https://thurbeen.github.io/agent-playbooks/
+repo_url: https://github.com/Thurbeen/agent-playbooks
+edit_uri: ""
+docs_dir: website
+theme:
+  name: mkdocs
+nav:
+  - Overview: index.md
+  - Specification: SPEC.md
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn

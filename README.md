@@ -23,9 +23,10 @@ This repository:
 | Path | What |
 | --- | --- |
 | `SPEC.md` | The specification. |
-| `schema/playbook.schema.json` | The frontmatter schema, JSON Schema draft 2020-12. |
+| `schema/playbook.schema.json` | The frontmatter schema, JSON Schema draft 2020-12, served at [its stable URL](https://thurbeen.github.io/agent-playbooks/schema/playbook.schema.json). |
 | `examples/` | Example playbooks; CI validates each one. |
 | `src/agent_playbooks/` | The `agent-playbooks validate` CLI: the schema plus the rules it cannot express. |
+| `website/`, `mkdocs.yml` | The website: links to this README, SPEC.md and the schema, built by MkDocs. |
 | `tests/` | Validator rules, spec checks, the engine-word scan and the thurstack mapping. |
 
 ## Validate
@@ -37,6 +38,14 @@ uv run agent-playbooks validate .agents/orchestration/playbooks/*.md
 
 Each problem prints as `<file>: <rule id>: <message>`, and the command exits 1 when any file has
 one. The rule ids are listed in SPEC.md under "Rules beyond the schema".
+
+## Website
+
+<https://thurbeen.github.io/agent-playbooks/> shows this README and SPEC.md, and serves the
+schema at its stable URL. `website/` holds only links to those files, so the site never keeps a
+second copy. Preview it with `uv run mkdocs serve`. The `pages` workflow builds and deploys it
+from `main`; every change builds it with `mkdocs build --strict`, which fails on a broken link
+or anchor.
 
 ## Develop
 
@@ -56,8 +65,10 @@ same `prek run --all-files`. The tests also prove that:
   and `metadata`, and has no field that carries agent instructions;
 - every example and every full playbook in SPEC.md validates and has no per-stage section in
   its body, and SPEC.md documents every schema property;
-- SPEC.md, `schema/` and `examples/` contain none of the words `Fleet`, `fleet`, `Task`,
-  `forge`, `thurbox` or `runtime-mux` at a word start;
+- the website holds no copy of the spec, serves the schema at the URL its `$id` names, and
+  builds in strict mode, which a broken anchor fails;
+- SPEC.md, `schema/`, `examples/` and the website's own files contain none of the words
+  `Fleet`, `fleet`, `Task`, `forge`, `thurbox` or `runtime-mux` at a word start;
 - thurstack's ten playbooks, vendored under `tests/thurstack/` at commit `8a17684`, validate once
   mapped to this format (twelve playbooks: `feature`'s two variants become their own). The test
   also lists, as migration notes, the 14 skills thurstack would have to add (a stage run from

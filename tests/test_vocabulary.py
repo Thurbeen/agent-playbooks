@@ -6,7 +6,17 @@ ENGINE_WORD = re.compile(r"\b(Fleet|fleet|Task|forge|thurbox|runtime-mux)")
 
 
 def spec_files() -> list[Path]:
-    return [ROOT / "SPEC.md", *sorted((ROOT / "schema").rglob("*")), *sorted((ROOT / "examples").rglob("*"))]
+    return [
+        ROOT / "SPEC.md",
+        *sorted((ROOT / "schema").rglob("*")),
+        *sorted((ROOT / "examples").rglob("*")),
+        *site_sources(),
+    ]
+
+
+def site_sources() -> list[Path]:
+    own_files = [path for path in (ROOT / "website").rglob("*") if not path.is_symlink()]
+    return [ROOT / "mkdocs.yml", *sorted(own_files)]
 
 
 def engine_words(paths: list[Path]) -> list[tuple[Path, int, str]]:

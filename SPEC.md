@@ -8,8 +8,10 @@ A playbook holds no instructions for an agent. What one agent does in one contex
 [Agent Skill](https://agentskills.io): its instructions, scripts and resources, and when to use
 it. A playbook names skills; it never contains them and never repeats their job.
 
-The schema is [`schema/playbook.schema.json`](schema/playbook.schema.json) (JSON Schema draft
-2020-12). The rules it cannot express are listed under [Rules beyond the schema](#rules-beyond-the-schema).
+The schema is
+[`playbook.schema.json`](https://thurbeen.github.io/agent-playbooks/schema/playbook.schema.json)
+(JSON Schema draft 2020-12). The rules it cannot express are listed under
+[Rules beyond the schema](#rules-beyond-the-schema).
 
 ## Playbooks and skills
 

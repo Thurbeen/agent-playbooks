@@ -15,6 +15,7 @@ agent-playbooks = "agent_playbooks.cli:main"
 
 [dependency-groups]
 dev = [
+    "mkdocs>=1.6.1",
     "prek>=0.6.0",
     "pytest>=9.2.0",
 ]
