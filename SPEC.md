@@ -203,6 +203,7 @@ by its rule id.
 | `schema` | The frontmatter matches the schema. |
 | `name-mismatch` | `name` equals the file name without `.md`. |
 | `duplicate-stage-id` | Stage ids are unique. |
+| `duplicate-gate-id` | Gate ids are unique. |
 | `unknown-gate-stage` | A gate's `after` names a stage of the playbook. |
 | `on-reject` | Every option after the first has a route, only those options have one, and each route is a stage id or `end`. |
 | `missing-body` | A stage with neither `skill` nor `playbook` has a `## <id>` section. |

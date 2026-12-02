@@ -3,12 +3,13 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from functools import cache
+from importlib.resources import files
 from pathlib import Path
 
 import yaml
 from jsonschema import Draft202012Validator
 
-SCHEMA_PATH = Path(__file__).resolve().parents[2] / "schema" / "playbook.schema.json"
+SCHEMA = files("agent_playbooks") / "playbook.schema.json"
 FRONTMATTER = re.compile(r"\A---\n(?P<frontmatter>.*?)^---[ \t]*$\n?(?P<body>.*)", re.DOTALL | re.MULTILINE)
 SECTION_HEADING = re.compile(r"^## (?P<title>.+?)\s*$", re.MULTILINE)
 END_OF_PLAYBOOK = "end"
@@ -22,7 +23,7 @@ class Problem:
 
 @cache
 def schema_validator() -> Draft202012Validator:
-    return Draft202012Validator(json.loads(SCHEMA_PATH.read_text()))
+    return Draft202012Validator(json.loads(SCHEMA.read_text()))
 
 
 def validate_file(path: Path) -> list[Problem]:
@@ -46,7 +47,7 @@ def validate_text(text: str, file_name: str) -> list[Problem]:
     body_sections = set(SECTION_HEADING.findall(match["body"]))
     return [
         *name_problems(playbook, file_name),
-        *duplicate_stage_problems(playbook),
+        *duplicate_id_problems(playbook),
         *gate_problems(playbook),
         *body_problems(playbook, body_sections),
     ]
@@ -58,11 +59,11 @@ def name_problems(playbook: dict, file_name: str) -> list[Problem]:
     return [Problem("name-mismatch", f"name {playbook['name']!r} differs from the file name {file_name!r}")]
 
 
-def duplicate_stage_problems(playbook: dict) -> list[Problem]:
-    counts = Counter(stage["id"] for stage in playbook["stages"])
+def duplicate_id_problems(playbook: dict) -> list[Problem]:
     return [
-        Problem("duplicate-stage-id", f"stage id {stage_id!r} is used {count} times")
-        for stage_id, count in counts.items()
+        Problem(f"duplicate-{kind}-id", f"{kind} id {item_id!r} is used {count} times")
+        for kind, items in (("stage", playbook["stages"]), ("gate", playbook.get("gates", [])))
+        for item_id, count in Counter(item["id"] for item in items).items()
         if count > 1
     ]
 
